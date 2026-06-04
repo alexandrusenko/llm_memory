@@ -1,0 +1,76 @@
+# Temporal Wiki-Memory System Configuration
+# Model: unsloth/Qwen3.6-27B on localhost:8001
+
+directories:
+  sources: ".sources"
+  vault_sources: "vault/sources"
+  vault_articles: "vault/articles"
+
+ingest:
+  poll_interval_seconds: 10
+  allowed_extensions:
+    - ".txt"
+    - ".md"
+    - ".eml"
+  # If true, .txt/.md files are parsed as plain text (whole file = single message).
+  # If false, they're parsed as email-style correspondence (headers From:/Date:/Subject:).
+  plain_text: true
+
+chunking:
+  window_size: 2000
+  overlap: 500
+  strategy: "semantic"          # "semantic" | "sliding"
+
+embedding:
+  provider: "openai"
+  model: "Qwen3-Embedding"
+  dimensions: 1536
+  base_url: "http://localhost:8002/"
+
+clustering:
+  similarity_threshold: 0.75
+  min_concepts_for_article: 2
+  orphan_handling: "store"
+
+article_editor:
+  llm_model: "unsloth/Qwen3.6-27B"
+  temperature: 0.1
+  max_tokens: 8192
+  base_url: "http://localhost:8001/v1"
+
+cross_links:
+  top_k: 5
+  link_similarity_threshold: 0.65
+
+static_links:
+  enabled: true
+  links: []
+
+deduplication:
+  enabled: true
+  similarity_threshold: 0.92
+
+storage:
+  max_history_before_consolidation: 10
+  keep_latest_entries: 5
+
+retrieval:
+  search_top_k: 10
+  acceptance_threshold: 0.7
+  include_crosslinks_in_context: true
+  max_history_entries: 2
+  include_source_content: false
+  mode: "hybrid"                # "hybrid" | "vector"
+  use_llm_entity_extraction: true
+  query_rewriting: true
+  use_hypothetical_answer: true    # NEW — HyDE feature
+  hyde_mode: "replace"             # "replace" = use only hypothetical embedding (pure HyDE)
+                                   # "blend"   = mix query + hypothetical embeddings
+  enable_source_fallback: true     # search source chunks when no relevant articles found
+  source_fallback_top_k: 3         # how many source chunks to return as fallback
+  ner_mode: "hybrid"               # "llm" | "regex" | "hybrid"
+  # Agent-based query (used by `agent-query` CLI command)
+  agent_max_subquestions: 5        # max sub-questions per decomposition (1-10)
+  agent_subquestion_top_k: 5       # top_k results per sub-question
+  agent_parallel_search: true      # run sub-question searches in parallel
+  agent_decompose_temperature: 0.2 # low temperature for deterministic decomposition
